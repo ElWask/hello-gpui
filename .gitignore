@@ -1,0 +1,5 @@
+# Build output, recreated by Cargo.
+/target
+
+# Editor settings (JetBrains), personal to each computer.
+/.idea

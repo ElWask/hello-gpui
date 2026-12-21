@@ -1,0 +1,3 @@
+// A Windows "resource script": it lists files to store inside the .exe.
+// GPUI looks for the icon with number 1 and uses it for the window.
+1 ICON "assets/icon.ico"

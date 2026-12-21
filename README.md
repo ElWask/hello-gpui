@@ -1,0 +1,62 @@
+# hello-gpui
+
+<img src="assets/logo.svg" alt="A smiling orange crab" width="96">
+
+A small "Hello, World!" desktop app for learning Rust, built with
+[GPUI](https://gpui.rs), the UI framework behind the Zed editor.
+It shows a logo, a greeting and a button that counts clicks.
+
+## Run it
+
+You need [Rust](https://rustup.rs) and, on Windows, the Microsoft C++ Build Tools.
+From this folder:
+
+```powershell
+cargo run
+```
+
+The first build compiles all of GPUI, so it is much slower than later ones.
+Close the app before you build again: Windows can't replace an `.exe` that is running.
+
+## How it works
+
+```mermaid
+flowchart TD
+    subgraph start["Starting up: main.rs"]
+        main["main()"] --> open["open_main_window()"]
+        open --> create["HelloView::new()<br/>clicks = 0"]
+    end
+
+    subgraph view["While running: hello_view.rs"]
+        render["render()<br/>describes the window"] --> screen["GPUI draws the window"]
+        screen -->|"you click the button"| addClick["add_click()<br/>clicks += 1"]
+        addClick --> notify["cx.notify()<br/>'my data changed'"]
+        notify -->|"GPUI calls render() again"| render
+    end
+
+    create --> render
+```
+
+1. **Starting up:** `main` starts GPUI and opens a window. The window's content is a
+   `HelloView`, a struct that holds the app's data: the logo, the name and the click count.
+2. **Drawing:** GPUI calls `render`, which describes what the window should look like
+   for the current data.
+3. **Clicking:** the button calls `add_click`, which changes the data. `cx.notify()` tells
+   GPUI about it, and GPUI calls `render` again.
+
+The code never edits the text on screen directly. It changes the data, and the window follows.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `src/main.rs` | Starts the app and opens the window |
+| `src/hello_view.rs` | The window's data, behaviour and appearance |
+| `assets/logo.svg` | The logo shown in the window |
+| `assets/icon.ico` | The same crab as a Windows icon |
+| `app.rc` | Tells Windows which icon to store in the `.exe` |
+| `build.rs` | Runs before the app compiles and adds the icon |
+| `Cargo.toml` | The project's name and the libraries it uses |
+
+`icon.ico` was converted from `logo.svg` by hand. If you change the logo,
+the icon does not update by itself.

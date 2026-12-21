@@ -1,0 +1,15 @@
+# Cargo.toml describes the project to Cargo, Rust's build tool and package manager.
+
+[package]
+name = "hello-gpui"
+version = "0.1.0"
+edition = "2024" # Which edition of the Rust language to use (not the compiler version).
+
+# Libraries are called "crates" in Rust. Cargo downloads these from crates.io.
+[dependencies]
+gpui = "0.3.0"          # The UI framework: windows, layout, styling, events.
+gpui_platform = "0.3.0" # Connects GPUI to the operating system (here, Windows).
+
+# Crates that only `build.rs` uses. They do not end up in the finished app.
+[build-dependencies]
+embed-resource = "3.0.12" # Stores the icon inside the .exe on Windows.
