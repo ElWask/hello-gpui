@@ -1,0 +1,6 @@
+<!-- Shown on the light theme: switches to the dark one. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- A big arc for the outside and a smaller one for the inside of the crescent -->
+  <path d="M27 18.5 A11.5 11.5 0 1 1 13.5 5 A9 9 0 0 0 27 18.5 Z"
+        fill="#5c5f9e" stroke="#5c5f9e" stroke-width="2" stroke-linejoin="round"/>
+</svg>
