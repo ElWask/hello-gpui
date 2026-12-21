@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Tells a Mac the name, icon and program file of the app. The workflow puts it in the .app folder. -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key>
+  <string>Hello GPUI</string>
+  <key>CFBundleIdentifier</key>
+  <string>io.github.elwask.hello-gpui</string>
+  <key>CFBundleExecutable</key>
+  <string>hello-gpui</string>
+  <key>CFBundleIconFile</key>
+  <string>icon</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>0.1.0</string>
+  <key>CFBundleVersion</key>
+  <string>0.1.0</string>
+  <!-- Draw sharply on Retina screens. -->
+  <key>NSHighResolutionCapable</key>
+  <true/>
+</dict>
+</plist>

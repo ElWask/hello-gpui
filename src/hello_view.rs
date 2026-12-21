@@ -96,6 +96,10 @@ impl HelloView {
 
     /// The row at the top of the window, in place of the Windows title bar.
     fn header(&self, cx: &mut Context<Self>) -> Div {
+        // `cfg!` is true or false depending on the system the app is built for.
+        // A Mac always draws its own close and minimise buttons, in the top left corner.
+        let is_mac = cfg!(target_os = "macos");
+
         div()
             // `absolute` takes the row out of the column, so we can pin it to the top.
             .absolute()
@@ -121,8 +125,19 @@ impl HelloView {
                     .child(img(self.theme_icon()).size(px(18.0))),
             )
             .child(drag_area())
-            .child(minimise_button())
-            .child(close_button())
+            // `when` only applies the change if the condition is true.
+            .when(is_mac, |row| row.pl(px(72.0)))
+            .when(!is_mac, |row| {
+                row.child(minimise_button()).child(close_button())
+            })
+    }
+
+    /// GPUI loads images in the background. The screenshot tests wait until they are ready.
+    #[cfg(all(test, target_os = "windows"))]
+    pub fn images_are_loaded(&self, window: &mut Window, cx: &mut gpui::App) -> bool {
+        [&self.logo, &self.sun, &self.moon]
+            .into_iter()
+            .all(|image| image.clone().get_render_image(window, cx).is_some())
     }
 
     /// Text for the counter. `&self` means this function only reads the view.

@@ -8,7 +8,11 @@ edition = "2024" # Which edition of the Rust language to use (not the compiler v
 # Libraries are called "crates" in Rust. Cargo downloads these from crates.io.
 [dependencies]
 gpui = "0.3.0"          # The UI framework: windows, layout, styling, events.
-gpui_platform = "0.3.0" # Connects GPUI to the operating system (here, Windows).
+gpui_platform = "0.3.0" # Connects GPUI to the operating system (Windows or macOS).
+
+# On a Mac, GPUI needs these two features to draw text and to build without extra Apple tools.
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui_platform = { version = "0.3.0", features = ["font-kit", "runtime_shaders"] }
 
 # Crates that only `build.rs` uses. They do not end up in the finished app.
 [build-dependencies]
@@ -17,3 +21,6 @@ embed-resource = "3.0.12" # Stores the icon inside the .exe on Windows.
 # Crates and features that only the tests use.
 [dev-dependencies]
 gpui = { version = "0.3.0", features = ["test-support"] } # Simulated windows and clicks.
+gpui_platform = { version = "0.3.0", features = ["test-support"] } # Pictures of a real window.
+image = "0.25.10"  # Reads and compares the screenshots.
+base64 = "0.23.1"  # Puts the pictures inside the HTML report.

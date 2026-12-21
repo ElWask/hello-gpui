@@ -24,12 +24,39 @@ Close the app before you build again: Windows can't replace an `.exe` that is ru
 cargo test
 ```
 
-The tests sit at the bottom of `src/theme.rs` and `src/hello_view.rs`. Some call a function
-and check the result; others click the buttons in a simulated window that never appears on screen.
-They don't check colours or layout, or minimising, closing and dragging, which Windows handles.
+There are three kinds of tests:
 
-On GitHub, `.github/workflows/ci.yml` checks the formatting, runs the tests and builds the app
-on every push.
+- **Unit tests** call a function and check the result.
+- **UI tests** click the buttons in a simulated window.
+- **Screenshot tests** (Windows only) draw the real window in each theme, without showing it,
+  and compare it with the saved pictures in `tests/screenshots`.
+
+They don't check minimising, closing and dragging, which the operating system handles.
+
+### The screenshot report
+
+After each run, open `target/screenshot-report.html`. It shows the expected picture, the actual
+one and the differences in red. If you changed the look on purpose, save new pictures, look at
+them, and commit them with your change:
+
+```powershell
+$env:UPDATE_SCREENSHOTS = 1; cargo test looks_right; $env:UPDATE_SCREENSHOTS = $null
+```
+
+The saved pictures were made with Windows display scaling at 100%. With another scaling the
+window has more pixels, so the screenshot tests fail.
+
+## Download the app
+
+On every push, GitHub checks the formatting and runs the tests. If they pass, it builds the app.
+Open the run in the repository's **Actions** tab and scroll down to **Artifacts**:
+
+- `hello-gpui.exe` for Windows.
+- `hello-gpui-mac.zip` for Macs with an Apple chip. Unzip it to get the app.
+- `screenshot-report.html`, which is there even when a test failed.
+
+The apps are not signed with a paid certificate, so Windows and macOS warn you the first time.
+On a Mac, you can allow the app in System Settings, under Privacy & Security.
 
 ## How it works
 
@@ -64,8 +91,9 @@ matches your system setting, and does not remember your choice after you close i
 
 The code never edits the text on screen directly. It changes the data, and the window follows.
 
-The Windows title bar is hidden. Drag the empty space at the top to move the window,
-and use the small buttons in the top right corner to minimise or close it.
+The title bar is hidden. Drag the empty space at the top to move the window,
+and use the small buttons in the top right corner to minimise or close it. On a Mac,
+the usual red, yellow and green buttons stay in the top left corner instead.
 
 ## Files
 
@@ -75,13 +103,17 @@ and use the small buttons in the top right corner to minimise or close it.
 | `src/hello_view.rs` | The window's data, behaviour and appearance |
 | `src/theme.rs` | The colours of the light and dark theme |
 | `src/window_controls.rs` | The drag area and the minimise and close buttons |
+| `src/screenshot_tests.rs` | Takes a picture of each theme and compares it |
+| `src/screenshot_tests/` | Writes the screenshot report |
+| `tests/screenshots/` | The saved pictures |
 | `assets/logo.svg` | The logo shown in the window |
 | `assets/sun.svg`, `assets/moon.svg` | The icons of the theme button |
-| `assets/icon.ico` | The same crab as a Windows icon |
+| `assets/icon.ico`, `assets/icon.icns` | The same crab as a Windows and a Mac icon |
 | `app.rc` | Tells Windows which icon to store in the `.exe` |
 | `build.rs` | Runs before the app compiles and adds the icon |
-| `.github/workflows/ci.yml` | Tells GitHub how to test the app |
+| `packaging/Info.plist` | Tells a Mac the app's name and icon |
+| `.github/workflows/ci.yml` | Tells GitHub how to test and build the app |
 | `Cargo.toml` | The project's name and the libraries it uses |
 
-`icon.ico` was converted from `logo.svg` by hand. If you change the logo,
-the icon does not update by itself.
+Both icons were converted from `logo.svg` by hand. If you change the logo,
+they do not update by themselves.

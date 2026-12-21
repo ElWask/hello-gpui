@@ -1,5 +1,9 @@
 # GitHub runs this file on its own servers every time you push.
 # CI stands for "continuous integration": checking every change automatically.
+#
+# There are three jobs. `test` runs first. Only if it passes, `windows` and `mac`
+# build the finished app. To download the results, open the run on GitHub and
+# scroll down to "Artifacts".
 name: CI
 
 on: push
@@ -32,8 +36,8 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-
+          key: test-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: test-${{ runner.os }}-
 
       - name: Check the formatting
         run: cargo fmt --check
@@ -42,5 +46,108 @@ jobs:
       - name: Run the tests
         run: cargo test --locked
 
+      # Also when a test failed, because that is when you want to see the pictures.
+      - name: Save the screenshot report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: target/screenshot-report.html
+          # Upload the file itself instead of a zip.
+          archive: false
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      # Put Microsoft's C++ runtime inside the .exe, so it runs on PCs that don't have it.
+      RUSTFLAGS: -C target-feature=+crt-static
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install the latest stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Reuse libraries from earlier runs
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: release-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: release-${{ runner.os }}-
+
+      # `--release` takes longer to build, but makes a smaller and faster app.
       - name: Build the app
-        run: cargo build --locked
+        run: cargo build --release --locked
+
+      - name: Check that the app starts
+        run: |
+          $app = Start-Process target\release\hello-gpui.exe -PassThru
+          Start-Sleep 5
+          if ($app.HasExited) { throw "The app closed by itself, exit code $($app.ExitCode)" }
+          Stop-Process $app
+
+      - name: Save the .exe
+        uses: actions/upload-artifact@v7
+        with:
+          path: target/release/hello-gpui.exe
+          archive: false
+
+  mac:
+    needs: test
+    # A Mac with an Apple chip. The app will not run on older Macs with an Intel chip.
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install the latest stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Reuse libraries from earlier runs
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: release-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: release-${{ runner.os }}-
+
+      - name: Build the app
+        run: cargo build --release --locked
+
+      # A Mac app is a folder whose name ends in .app, with the program, its icon and Info.plist.
+      - name: Make the .app
+        run: |
+          app="Hello GPUI.app"
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+          cp packaging/Info.plist "$app/Contents/"
+          cp assets/icon.icns "$app/Contents/Resources/"
+          cp target/release/hello-gpui "$app/Contents/MacOS/"
+          # Apple chips only run signed programs. `-` signs it without an Apple developer account.
+          codesign --force --sign - "$app"
+
+      - name: Check that the app starts
+        run: |
+          "Hello GPUI.app/Contents/MacOS/hello-gpui" &
+          sleep 5
+          # Fails if the program is no longer running.
+          kill $!
+
+      - name: Zip the .app
+        run: ditto -c -k --keepParent "Hello GPUI.app" hello-gpui-mac.zip
+
+      - name: Save the zip
+        uses: actions/upload-artifact@v7
+        with:
+          path: hello-gpui-mac.zip
+          archive: false
