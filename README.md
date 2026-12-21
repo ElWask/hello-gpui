@@ -18,6 +18,19 @@ cargo run
 The first build compiles all of GPUI, so it is much slower than later ones.
 Close the app before you build again: Windows can't replace an `.exe` that is running.
 
+## Test it
+
+```powershell
+cargo test
+```
+
+The tests sit at the bottom of `src/theme.rs` and `src/hello_view.rs`. Some call a function
+and check the result; others click the buttons in a simulated window that never appears on screen.
+They don't check colours or layout, or minimising, closing and dragging, which Windows handles.
+
+On GitHub, `.github/workflows/ci.yml` checks the formatting, runs the tests and builds the app
+on every push.
+
 ## How it works
 
 ```mermaid
@@ -67,6 +80,7 @@ and use the small buttons in the top right corner to minimise or close it.
 | `assets/icon.ico` | The same crab as a Windows icon |
 | `app.rc` | Tells Windows which icon to store in the `.exe` |
 | `build.rs` | Runs before the app compiles and adds the icon |
+| `.github/workflows/ci.yml` | Tells GitHub how to test the app |
 | `Cargo.toml` | The project's name and the libraries it uses |
 
 `icon.ico` was converted from `logo.svg` by hand. If you change the logo,

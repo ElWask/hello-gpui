@@ -1,0 +1,46 @@
+# GitHub runs this file on its own servers every time you push.
+# CI stands for "continuous integration": checking every change automatically.
+name: CI
+
+on: push
+
+# The workflow only needs to read the code, so don't let it change anything.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # A fresh Windows server that already has the Microsoft C++ Build Tools.
+    runs-on: windows-latest
+    # Stop if something hangs, instead of running for hours.
+    timeout-minutes: 30
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install the latest stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt
+          rustup default stable
+
+      # Keep downloaded and compiled libraries between runs, because building GPUI is slow.
+      # The cache starts fresh when Cargo.lock changes, and falls back to an older one.
+      - name: Reuse libraries from earlier runs
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Check the formatting
+        run: cargo fmt --check
+
+      # `--locked` uses exactly the library versions in Cargo.lock.
+      - name: Run the tests
+        run: cargo test --locked
+
+      - name: Build the app
+        run: cargo build --locked

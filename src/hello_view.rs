@@ -108,6 +108,8 @@ impl HelloView {
             .child(
                 div()
                     .id("theme-button")
+                    // A name the tests use to find the button. Does nothing in the real app.
+                    .debug_selector(|| "theme-button".into())
                     // The button only shows an icon, so give screen readers a name to announce.
                     .role(Role::Button)
                     .aria_label("Switch theme")
@@ -180,6 +182,7 @@ impl Render for HelloView {
                 div()
                     // GPUI needs an id to track clicks on an element.
                     .id("click-button")
+                    .debug_selector(|| "click-button".into())
                     .px_4() // horizontal padding
                     .py_2() // vertical padding
                     .rounded_md()
@@ -194,5 +197,88 @@ impl Render for HelloView {
                     .child("Click me"),
             )
             .child(self.header(cx))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tests: run them with `cargo test`
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use gpui::{Modifiers, TestAppContext, VisualTestContext};
+
+    use super::*;
+
+    /// Clicks the middle of the element with this `debug_selector` name.
+    fn click(cx: &mut VisualTestContext, name: &'static str) {
+        // `expect` stops the test with this message if the element was not drawn.
+        let bounds = cx.debug_bounds(name).expect("element is not on screen");
+        cx.simulate_click(bounds.center(), Modifiers::default());
+    }
+
+    #[test]
+    fn label_matches_the_number_of_clicks() {
+        let mut view = HelloView::new("Test", Theme::Dark);
+        assert_eq!(view.clicks_label(), "Not clicked yet");
+
+        view.clicks = 1;
+        assert_eq!(view.clicks_label(), "Clicked once");
+
+        view.clicks = 2;
+        assert_eq!(view.clicks_label(), "Clicked 2 times");
+    }
+
+    // `#[gpui::test]` gives the test a simulated app, `cx`.
+    // Its windows are not shown on screen.
+    #[gpui::test]
+    fn click_button_counts_clicks(cx: &mut TestAppContext) {
+        let (view, cx) = cx.add_window_view(|_, _| HelloView::new("Test", Theme::Dark));
+
+        click(cx, "click-button");
+        click(cx, "click-button");
+
+        view.read_with(cx, |view, _| {
+            assert_eq!(view.clicks, 2);
+            assert_eq!(view.theme, Theme::Dark);
+        });
+    }
+
+    #[gpui::test]
+    fn theme_button_switches_there_and_back(cx: &mut TestAppContext) {
+        let (view, cx) = cx.add_window_view(|_, _| HelloView::new("Test", Theme::Dark));
+
+        click(cx, "click-button");
+        click(cx, "theme-button");
+        view.read_with(cx, |view, _| {
+            assert_eq!(view.theme, Theme::Light);
+            // Switching the theme must not reset the counter.
+            assert_eq!(view.clicks, 1);
+        });
+
+        click(cx, "theme-button");
+        view.read_with(cx, |view, _| assert_eq!(view.theme, Theme::Dark));
+    }
+
+    /// Forgetting `cx.notify()` changes the data but leaves the old text on screen.
+    #[gpui::test]
+    fn changes_ask_for_a_redraw(cx: &mut TestAppContext) {
+        let (view, cx) = cx.add_window_view(|_, _| HelloView::new("Test", Theme::Dark));
+
+        // `Rc` shares the counter between this test and the closure,
+        // and `Cell` allows changing it while it is shared.
+        let redraws = Rc::new(Cell::new(0));
+        let counter = redraws.clone();
+        let _subscription =
+            cx.update(|_, cx| cx.observe(&view, move |_, _| counter.set(counter.get() + 1)));
+
+        view.update(cx, |view, cx| view.add_click(cx));
+        assert_eq!(redraws.get(), 1);
+
+        view.update(cx, |view, cx| view.switch_theme(cx));
+        assert_eq!(redraws.get(), 2);
     }
 }

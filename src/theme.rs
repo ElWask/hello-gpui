@@ -6,7 +6,9 @@ use gpui::WindowAppearance;
 ///
 /// `derive` asks the compiler to write common code for us:
 /// `Clone` and `Copy` let us pass the value around freely, like a number.
-#[derive(Clone, Copy)]
+/// `PartialEq` lets us compare two themes with `==`, and `Debug` lets a failed
+/// test print them.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Theme {
     Light,
     Dark,
@@ -58,5 +60,35 @@ impl Theme {
                 button_text: 0x1e1e2e,
             },
         }
+    }
+}
+
+// `#[cfg(test)]` means "only compile this for `cargo test`",
+// so the tests never end up in the finished app.
+#[cfg(test)]
+mod tests {
+    // `super` is the module around this one: the code above.
+    use super::*;
+
+    // `#[test]` marks a function that `cargo test` should run.
+    #[test]
+    fn follows_the_system_setting() {
+        // `assert_eq!` fails the test if the two values differ.
+        assert_eq!(Theme::from_system(WindowAppearance::Light), Theme::Light);
+        assert_eq!(
+            Theme::from_system(WindowAppearance::VibrantLight),
+            Theme::Light
+        );
+        assert_eq!(Theme::from_system(WindowAppearance::Dark), Theme::Dark);
+        assert_eq!(
+            Theme::from_system(WindowAppearance::VibrantDark),
+            Theme::Dark
+        );
+    }
+
+    #[test]
+    fn opposite_swaps_light_and_dark() {
+        assert_eq!(Theme::Light.opposite(), Theme::Dark);
+        assert_eq!(Theme::Dark.opposite(), Theme::Light);
     }
 }
